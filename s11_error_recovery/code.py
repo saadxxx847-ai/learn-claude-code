@@ -272,9 +272,9 @@ def agent_loop(messages: list, context: dict):
         # ── LLM call: with_retry handles 429/529, outer handles rest ──
         try:
             response = with_retry(
-                lambda mt=max_tokens, mdl=state.current_model:
+                lambda mt=max_tokens:
                     client.messages.create(
-                        model=mdl, system=system, messages=messages,
+                        model=state.current_model, system=system, messages=messages,
                         tools=TOOLS, max_tokens=mt),
                 state)
         except Exception as e:
