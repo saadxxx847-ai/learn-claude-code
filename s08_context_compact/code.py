@@ -487,9 +487,15 @@ def agent_loop(messages: list):
             # s08: compact tool triggers compact_history, not a no-op string
             if block.name == "compact":
                 messages[:] = compact_history(messages)
-                results.append({"type": "tool_result", "tool_use_id": block.id,
-                                "content": "[Compacted. Conversation history has been summarized.]"})
-                messages.append({"role": "user", "content": results})
+                compact_result = {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": "[Compacted. Conversation history has been summarized.]",
+                }
+                # compact_history removes the original assistant turn. Restore the
+                # compact call with its result so the next API request has a valid pair.
+                messages.append({"role": "assistant", "content": [block]})
+                messages.append({"role": "user", "content": [compact_result]})
                 break  # end current turn, start fresh with compacted context
 
             blocked = trigger_hooks("PreToolUse", block)
