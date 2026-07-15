@@ -547,9 +547,12 @@ def spawn_teammate_thread(name: str, role: str, prompt: str) -> str:
                     inbox = BUS.read_inbox(name)
                     if not inbox:
                         continue
+                    protocol_woke_agent = False
                     for msg in inbox:
                         if msg.get("type") in ("shutdown_request", "plan_approval_response"):
                             should_stop = handle_inbox_message(name, msg, messages)
+                            if msg.get("type") == "plan_approval_response":
+                                protocol_woke_agent = True
                             if should_stop:
                                 shutdown_requested = True
                                 break
@@ -557,6 +560,8 @@ def spawn_teammate_thread(name: str, role: str, prompt: str) -> str:
                             non_protocol.append(msg)
                     if shutdown_requested:
                         break
+                    if protocol_woke_agent:
+                        break  # back to LLM turn with approval/rejection
                     if non_protocol:
                         inbox_json = json.dumps(non_protocol)
                         messages.append({"role": "user",
@@ -868,6 +873,8 @@ if __name__ == "__main__":
         for block in history[-1]["content"]:
             if getattr(block, "type", None) == "text":
                 print(block.text)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                print(block.get("text", ""))
 
         # Check inbox → route protocol + inject into history
         inbox_msgs = consume_lead_inbox(route_protocol=True)
