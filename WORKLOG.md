@@ -1219,3 +1219,24 @@ cd learn-claude-code
 1. s01-s20 均已完成核心机制验证，不要重复运行 s20 live 综合测试。
 2. 后续可以做一次总复盘：整理每章“新增机制、验证证据、教学版限制”，作为完整复现笔记。
 3. 如果要发布或提交到远端，先检查内层仓库提交历史、外层工作日志状态，以及 `.env` 是否仍被忽略且未跟踪。
+2026-07-16 overall audit issue fixes:
+
+- User requested fixing the issues found in the overall post-s01-s20 audit, after first finding problems without changing code.
+- Used systematic debugging and TDD-style red/green checks:
+  - Red checks first failed for:
+    - `s12_task_system/code.py` missing dict-shaped text output fallback.
+    - `s17_autonomous_agents/README.en.md` and `README.ja.md` drifting from upstream idle_poll example and translation-sync marker.
+    - root `README.md` Kode project link drifting from current upstream.
+  - Applied minimal fixes only:
+    - Added the missing `elif isinstance(block, dict) and block.get("type") == "text"` print fallback to s12.
+    - Restored s17 English/Japanese README idle_poll examples to `idle_poll(name, messages, role)` and translation-sync `zh@v2, en@v2, ja@v2`.
+    - Restored root README Kode link to `shareAI-lab/Kode-CLI`.
+  - Green checks then passed for all three targeted issues.
+- Verification:
+  - WSL Python `py_compile` passed for `s12_task_system/code.py`.
+  - s12 startup/q-exit check passed with `EXIT=0` using a temporary subprocess runner.
+  - `git diff --check` passed.
+  - After the fixes, upstream diff no longer reports `README.md`, `s12_task_system/code.py`, or s17 translated README drift.
+- Cleanup:
+  - Temporary `s12_startup_check.py`, generated `s12_task_system/__pycache__/code.cpython-314.pyc`, empty `s12_task_system/__pycache__`, and empty `.tasks` were removed via explicit single-path deletes only.
+  - One earlier malformed shell quoting attempt accidentally sent `qn` to s12 and triggered a short live model run; it did not modify source code, and its empty `.tasks` artifact was cleaned.
